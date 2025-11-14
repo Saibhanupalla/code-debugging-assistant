@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+pinecone
+openai
+sentence-transformers
+transformers
+numpy
+requests
+pytest
+python-dotenv
+gitpython
+black
+ruff
+pytest
