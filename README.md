@@ -23,7 +23,7 @@ The model's own confidence score never authorizes a patch. A patch is verified o
 |---|---|
 | Repair pipeline, local UI, and 18-case fixture | Implemented |
 | Retrieval evaluation | Measured (see below) |
-| End-to-end repair and refusal scores | Not measured yet |
+| End-to-end repair and refusal scores | Measured once: gpt-4o-mini, 3 runs, external harness (see [CHANGELOG.md](CHANGELOG.md)) |
 
 The retrieval numbers are localization scores. They are not a claim that the clerk repairs 15 bugs.
 
@@ -79,7 +79,7 @@ Latest retrieval run (`20260920T061718Z`, local hash embeddings, no hosted model
 | dense | 0.067 | 1.000 | 0.933 | 1.000 | 0.378 |
 | hybrid | 0.067 | 0.933 | 0.933 | 1.000 | 0.372 |
 
-The full notes are in [reports/evaluation.md](reports/evaluation.md). Repair success, refusal precision, latency, and cost are intentionally left unreported until they are measured with a configured model and a running sandbox.
+The full notes are in [reports/evaluation.md](reports/evaluation.md). The first end-to-end repair run (gpt-4o-mini, sealed hidden tests, 3 runs) is recorded in [CHANGELOG.md](CHANGELOG.md). It is a small-sample measurement on 18 synthetic cases, not a general repair-rate claim.
 
 ## Development
 
