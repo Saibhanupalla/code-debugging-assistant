@@ -7,7 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends git \
     && rm -rf /var/lib/apt/lists/* \
-    && python -m pip install --no-cache-dir "pytest>=8,<10" "ruff>=0.7,<1"
+    && python -m pip install --no-cache-dir "pytest==9.1.1" "ruff==0.16.8"
 
 RUN groupadd --gid 65532 sandbox \
     && useradd --uid 65532 --gid sandbox --no-create-home --shell /usr/sbin/nologin sandbox \

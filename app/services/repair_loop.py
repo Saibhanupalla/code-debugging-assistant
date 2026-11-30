@@ -14,6 +14,7 @@ from app.domain.models import (
 )
 from app.ports.interfaces import RepairGenerator, Sandbox
 from app.services.calibration import LogisticCalibrator
+from app.services.citations import evidence_aliases, resolve_candidate_citations
 from app.services.confidence_gate import (
     analyze_patch,
     decide,
@@ -49,12 +50,15 @@ class RepairLoop:
         feedback = ""
         for attempt_number in range(1, max_attempts + 1):
             started = time.monotonic()
-            candidate, usage = self.generator.generate(
+            raw_candidate, usage = self.generator.generate(
                 bug_report=bug_report,
                 pytest_output=pytest_output,
                 evidence=evidence,
                 diagnosis=diagnosis,
                 feedback=feedback,
+            )
+            candidate, resolutions, unresolved = resolve_candidate_citations(
+                raw_candidate, evidence
             )
             verification = self._verify_if_safe(
                 repo_path=repo_path,
@@ -82,6 +86,8 @@ class RepairLoop:
                 input_tokens=usage.get("input_tokens"),
                 output_tokens=usage.get("output_tokens"),
                 latency_ms=int((time.monotonic() - started) * 1000),
+                citation_resolutions=resolutions,
+                unresolved_citations=unresolved,
             )
             attempts.append(attempt)
             if gate.status in {
@@ -94,7 +100,9 @@ class RepairLoop:
             if not candidate.patch:
                 attempt.stop_reason = "no_patch"
                 break
-            feedback = self._feedback(verification, gate.reason_codes)
+            feedback = self._feedback(
+                verification, gate.reason_codes, unresolved, evidence
+            )
             if attempt_number == max_attempts:
                 attempt.stop_reason = "max_attempts"
         return attempts
@@ -132,8 +140,20 @@ class RepairLoop:
         )
 
     @staticmethod
-    def _feedback(report: VerificationReport | None, reason_codes: list[str]) -> str:
+    def _feedback(
+        report: VerificationReport | None,
+        reason_codes: list[str],
+        unresolved_citations: Sequence[str] = (),
+        evidence: Sequence[EvidenceItem] = (),
+    ) -> str:
         parts = [f"Gate failures: {', '.join(reason_codes)}"]
+        if unresolved_citations:
+            parts.append(
+                "Unknown evidence IDs (not shown in this prompt): "
+                + ", ".join(unresolved_citations[:20])
+                + "\nValid evidence IDs: "
+                + ", ".join(evidence_aliases(evidence))
+            )
         if report:
             for name in ("targeted_tests", "full_tests", "lint"):
                 result = getattr(report, name)

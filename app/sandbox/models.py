@@ -65,6 +65,7 @@ class VerificationResult:
     message: str
     patch_applied: bool = False
     commands: tuple[CommandResult, ...] = field(default_factory=tuple)
+    applied_patch: str = ""
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> VerificationResult:
@@ -76,6 +77,7 @@ class VerificationResult:
             commands=tuple(
                 CommandResult.from_dict(item) for item in value.get("commands", ())
             ),
+            applied_patch=str(value.get("applied_patch", "")),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -85,4 +87,5 @@ class VerificationResult:
             "message": self.message,
             "patch_applied": self.patch_applied,
             "commands": [command.to_dict() for command in self.commands],
+            "applied_patch": self.applied_patch,
         }

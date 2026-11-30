@@ -142,7 +142,10 @@ class RepairService:
                     PolicyStatus.VERIFIED_PATCH,
                     PolicyStatus.REVIEW_CANDIDATE,
                 }:
-                    trace.final_patch = attempts[-1].candidate.patch
+                    final = attempts[-1]
+                    trace.final_patch = (
+                        final.verification and final.verification.applied_patch
+                    ) or final.candidate.patch
             trace.status = TraceStatus.COMPLETED
             self._event(
                 trace,

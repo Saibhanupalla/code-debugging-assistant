@@ -11,6 +11,10 @@ import time
 from pathlib import Path
 from typing import Any
 
+# Correctness-only rules used when the target repository has no Ruff config:
+# syntax/IO errors (E9) and pyflakes (F). Style rules are the repo's choice.
+DEFAULT_RUFF_RULES = "E9,F"
+
 
 def run_command(
     name: str, argv: list[str], cwd: Path, timeout_seconds: int
@@ -61,6 +65,7 @@ def verify(
     patch_file: Path,
     targets: list[str],
     command_timeout: int,
+    strip: int = 1,
 ) -> dict[str, Any]:
     workspace = Path("/tmp/workspace")
     try:
@@ -71,13 +76,26 @@ def verify(
         return result(False, "container_error", f"Could not prepare workspace: {exc}")
 
     commands: list[dict[str, Any]] = []
+    apply_argv = ["git", "apply", f"-p{strip}"]
     check = run_command(
         "patch_check",
-        ["git", "apply", "--check", str(local_patch)],
+        [*apply_argv, "--check", str(local_patch)],
         workspace,
         command_timeout,
     )
     commands.append(check)
+    if not command_succeeded(check) and not check["timed_out"]:
+        # Only hunk header line counts are recomputed; context must still match.
+        # Not the default: without diff --git separators, recount reads the next
+        # file's "--- " header as a removed line.
+        apply_argv = ["git", "apply", "--recount", f"-p{strip}"]
+        check = run_command(
+            "patch_check_recount",
+            [*apply_argv, "--check", str(local_patch)],
+            workspace,
+            command_timeout,
+        )
+        commands.append(check)
     if not command_succeeded(check):
         reason = "timeout" if check["timed_out"] else "patch_apply_failed"
         return result(
@@ -89,9 +107,21 @@ def verify(
             commands=commands,
         )
 
+    numstat = run_command(
+        "patch_files",
+        [*apply_argv, "--numstat", str(local_patch)],
+        workspace,
+        command_timeout,
+    )
+    changed_files = [
+        line.split("\t", 2)[2]
+        for line in numstat["stdout"].splitlines()
+        if line.count("\t") >= 2
+    ]
+
     apply = run_command(
         "patch_apply",
-        ["git", "apply", str(local_patch)],
+        [*apply_argv, str(local_patch)],
         workspace,
         command_timeout,
     )
@@ -144,12 +174,7 @@ def verify(
             commands=commands,
         )
 
-    lint = run_command(
-        "ruff",
-        [sys.executable, "-m", "ruff", "check", ".", "--no-cache"],
-        workspace,
-        command_timeout,
-    )
+    lint = run_command("ruff", ruff_argv(workspace), workspace, command_timeout)
     commands.append(lint)
     if not command_succeeded(lint):
         reason = "timeout" if lint["timed_out"] else "ruff_failed"
@@ -161,13 +186,74 @@ def verify(
             commands=commands,
         )
 
-    return result(
+    outcome = result(
         True,
         "success",
         "Patch passed targeted pytest, full pytest, and ruff",
         patch_applied=True,
         commands=commands,
     )
+    outcome["applied_patch"] = canonical_patch(
+        source_repo, workspace, changed_files, command_timeout
+    )
+    return outcome
+
+
+def ruff_argv(workspace: Path) -> list[str]:
+    base = [sys.executable, "-m", "ruff", "check", ".", "--no-cache"]
+    if has_ruff_config(workspace):
+        return base
+    return [*base, "--isolated", "--select", DEFAULT_RUFF_RULES]
+
+
+def has_ruff_config(repo: Path) -> bool:
+    if (repo / "ruff.toml").is_file() or (repo / ".ruff.toml").is_file():
+        return True
+    pyproject = repo / "pyproject.toml"
+    try:
+        return "[tool.ruff" in pyproject.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return False
+
+
+def canonical_patch(
+    source_repo: Path, workspace: Path, files: list[str], timeout_seconds: int
+) -> str:
+    """Re-diff the applied result so the emitted patch applies with plain git."""
+
+    scratch = Path("/tmp/canonical")
+    chunks: list[str] = []
+    for rel in files:
+        before = scratch / "a" / rel
+        after = scratch / "b" / rel
+        before.parent.mkdir(parents=True, exist_ok=True)
+        after.parent.mkdir(parents=True, exist_ok=True)
+        original = source_repo / rel
+        if original.is_file():
+            shutil.copyfile(original, before)
+            left = f"a/{rel}"
+        else:
+            left = "/dev/null"
+        shutil.copyfile(workspace / rel, after)
+        diff = run_command(
+            "canonical_diff",
+            [
+                "git",
+                "diff",
+                "--no-index",
+                "--no-prefix",
+                "--no-color",
+                "--no-ext-diff",
+                left,
+                f"b/{rel}",
+            ],
+            scratch,
+            timeout_seconds,
+        )
+        if diff["timed_out"] or diff["returncode"] not in (0, 1):
+            return ""
+        chunks.append(diff["stdout"])
+    return "".join(chunks)
 
 
 def command_succeeded(command: dict[str, Any]) -> bool:
@@ -203,8 +289,11 @@ def main() -> None:
     parser.add_argument("--patch", type=Path, required=True)
     parser.add_argument("--target", action="append", default=[])
     parser.add_argument("--command-timeout", type=int, default=180)
+    parser.add_argument("--strip", type=int, choices=(0, 1), default=1)
     args = parser.parse_args()
-    outcome = verify(args.repo, args.patch, args.target, args.command_timeout)
+    outcome = verify(
+        args.repo, args.patch, args.target, args.command_timeout, args.strip
+    )
     print(json.dumps(outcome, separators=(",", ":")))
 
 

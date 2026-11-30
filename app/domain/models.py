@@ -134,6 +134,7 @@ class VerificationReport(BaseModel):
     sandboxed: bool = False
     network_disabled: bool = False
     resource_limited: bool = False
+    applied_patch: str | None = None
 
 
 class GateCheck(BaseModel):
@@ -161,6 +162,8 @@ class RepairAttempt(BaseModel):
     output_tokens: int | None = None
     latency_ms: int = 0
     stop_reason: str | None = None
+    citation_resolutions: dict[str, str] = Field(default_factory=dict)
+    unresolved_citations: list[str] = Field(default_factory=list)
 
 
 class RepairEvent(BaseModel):

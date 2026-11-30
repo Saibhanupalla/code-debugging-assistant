@@ -89,6 +89,8 @@ def _repair_generator():
         api_key=api_key,
         model=os.getenv("LLM_MODEL", "gpt-4o-mini"),
         max_tokens=int(os.getenv("LLM_MAX_TOKENS", "4000")),
+        timeout_seconds=float(os.getenv("LLM_TIMEOUT_SECONDS", "90")),
+        max_retries=int(os.getenv("LLM_MAX_RETRIES", "2")),
     )
 
 

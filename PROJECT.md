@@ -184,6 +184,8 @@ Environment variables the code actually reads:
 | `OPENAI_API_KEY` | required unless Pinecone is disabled | ingest, retrieve, orchestrator |
 | `LLM_MODEL` | `gpt-4o-mini` | orchestrator |
 | `LLM_MAX_TOKENS` | `4000` | orchestrator |
+| `LLM_TIMEOUT_SECONDS` | `90` | repair generator (per OpenAI request) |
+| `LLM_MAX_RETRIES` | `2` | repair generator (OpenAI SDK retries) |
 | `EMBED_MODEL` | `text-embedding-3-small` | ingest, retrieve |
 | `PINECONE_API_KEY` | required unless disabled | pinecone_client |
 | `PINECONE_INDEX_NAME` | `smart-repair` | pinecone_client |

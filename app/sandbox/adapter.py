@@ -54,4 +54,5 @@ class DomainDockerSandbox:
             sandboxed=docker_executed,
             network_disabled=docker_executed,
             resource_limited=docker_executed,
+            applied_patch=result.applied_patch or None,
         )

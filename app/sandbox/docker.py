@@ -85,8 +85,10 @@ class DockerSandbox:
     ) -> VerificationResult:
         """Copy a repository, validate its patch, and run all verification gates."""
 
+        if patch and not patch.endswith("\n"):
+            patch += "\n"
         try:
-            self._validate_patch(patch)
+            strip = self._validate_patch(patch)
             targets = self._validate_targets(targeted_tests)
         except PatchValidationError as exc:
             return self._failure(exc.reason_code, str(exc))
@@ -122,7 +124,7 @@ class DockerSandbox:
                     f"Could not copy repository: {exc}",
                 )
 
-            return self._run_container(copied_repo, patch_file, targets)
+            return self._run_container(copied_repo, patch_file, targets, strip)
 
     def _prepare_image(self) -> VerificationResult | None:
         try:
@@ -199,7 +201,11 @@ class DockerSandbox:
         return None
 
     def _run_container(
-        self, copied_repo: Path, patch_file: Path, targeted_tests: tuple[str, ...]
+        self,
+        copied_repo: Path,
+        patch_file: Path,
+        targeted_tests: tuple[str, ...],
+        strip: int = 1,
     ) -> VerificationResult:
         container_name = f"cda-sandbox-{uuid.uuid4().hex[:12]}"
         command = [
@@ -240,6 +246,8 @@ class DockerSandbox:
             "/input/patch.diff",
             "--command-timeout",
             str(self.command_timeout_seconds),
+            "--strip",
+            str(strip),
         ]
         for target in targeted_tests:
             command.extend(["--target", target])
@@ -292,7 +300,9 @@ class DockerSandbox:
         except (OSError, subprocess.TimeoutExpired):
             pass
 
-    def _validate_patch(self, patch: str) -> None:
+    def _validate_patch(self, patch: str) -> int:
+        """Validate the patch and return the ``git apply -p`` strip level."""
+
         if not patch.strip():
             raise PatchValidationError(ReasonCode.PATCH_INVALID, "Patch is empty")
         try:
@@ -311,7 +321,8 @@ class DockerSandbox:
                 ReasonCode.PATCH_INVALID, "Binary patches are not accepted"
             )
 
-        paths: set[str] = set()
+        raw_paths: list[str] = []
+        renamed: set[str] = set()
         has_hunk = False
         changed_lines = 0
         for line in patch.splitlines():
@@ -328,23 +339,26 @@ class DockerSandbox:
                     raise PatchValidationError(
                         ReasonCode.PATCH_INVALID, "Malformed diff --git header"
                     )
-                paths.update(
-                    (
-                        self._strip_git_prefix(parts[2]),
-                        self._strip_git_prefix(parts[3]),
-                    )
-                )
+                raw_paths.extend((parts[2], parts[3]))
             elif line.startswith(("--- ", "+++ ")):
                 raw_path = line[4:].split("\t", 1)[0]
                 if raw_path != "/dev/null":
-                    paths.add(self._strip_git_prefix(self._unquote_path(raw_path)))
+                    raw_paths.append(self._unquote_path(raw_path))
             elif line.startswith(
                 ("rename from ", "rename to ", "copy from ", "copy to ")
             ):
-                paths.add(line.split(" ", 2)[2])
+                renamed.add(line.split(" ", 2)[2])
             elif line.startswith(("+", "-")) and not line.startswith(("+++", "---")):
                 changed_lines += 1
 
+        prefixed = {path.startswith(("a/", "b/")) for path in raw_paths}
+        if len(prefixed) > 1:
+            raise PatchValidationError(
+                ReasonCode.PATCH_INVALID,
+                "Patch mixes a/ b/ prefixed and unprefixed paths",
+            )
+        strip = 1 if prefixed == {True} else 0
+        paths = {path[2:] if strip else path for path in raw_paths} | renamed
         paths.discard("")
         if not paths or not has_hunk:
             raise PatchValidationError(
@@ -363,6 +377,7 @@ class DockerSandbox:
             )
         for path in paths:
             self._validate_changed_path(path)
+        return strip
 
     @staticmethod
     def _unquote_path(path: str) -> str:
@@ -379,10 +394,6 @@ class DockerSandbox:
                 ReasonCode.PATCH_INVALID, "Malformed quoted patch path"
             )
         return values[0]
-
-    @staticmethod
-    def _strip_git_prefix(path: str) -> str:
-        return path[2:] if path.startswith(("a/", "b/")) else path
 
     @staticmethod
     def _validate_changed_path(path: str) -> None:

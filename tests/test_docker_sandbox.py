@@ -219,7 +219,7 @@ def test_docker_sandbox_integration(tmp_path):
     tests = repo / "tests"
     tests.mkdir()
     (tests / "test_calculator.py").write_text(
-        "from calculator import add\n\ndef test_add():\n    assert add(2, 3) == 5\n",
+        "from calculator import add\n\n\ndef test_add():\n    assert add(2, 3) == 5\n",
         encoding="utf-8",
     )
 
@@ -236,3 +236,108 @@ def test_docker_sandbox_integration(tmp_path):
         "full_pytest",
         "ruff",
     ]
+
+
+def _capture_run(payload: dict, seen: dict):
+    def fake_run(argv, **kwargs):
+        if argv[1] == "run":
+            mounts = [argv[i + 1] for i, a in enumerate(argv) if a == "--volume"]
+            patch_mount = next(m for m in mounts if m.endswith(":/input/patch.diff:ro"))
+            seen["patch"] = Path(patch_mount.split(":", 1)[0]).read_text()
+            seen["argv"] = argv
+            return completed(argv, stdout=json.dumps(payload))
+        return completed(argv, stdout="27.0.0")
+
+    return fake_run
+
+
+SUCCESS_PAYLOAD = {
+    "passed": True,
+    "reason_code": "success",
+    "message": "verified",
+    "patch_applied": True,
+    "commands": [],
+    "applied_patch": "diff --git a/calculator.py b/calculator.py\n",
+}
+
+
+def test_patch_gets_trailing_newline_and_prefixed_strip_level(tmp_path):
+    repo = make_repo(tmp_path)
+    seen: dict = {}
+
+    with patch(
+        "app.sandbox.docker.subprocess.run",
+        side_effect=_capture_run(SUCCESS_PAYLOAD, seen),
+    ):
+        outcome = DockerSandbox(auto_build=False, docker_command=["docker"]).verify(
+            repo, SOURCE_PATCH.rstrip("\n")
+        )
+
+    assert seen["patch"] == SOURCE_PATCH
+    assert _option(seen["argv"], "--strip") == "1"
+    assert outcome.applied_patch == SUCCESS_PAYLOAD["applied_patch"]
+
+
+def test_unprefixed_patch_uses_strip_zero_and_keeps_path_policy(tmp_path):
+    repo = make_repo(tmp_path)
+    seen: dict = {}
+    unprefixed = SOURCE_PATCH.replace("a/", "").replace("b/", "")
+
+    with patch(
+        "app.sandbox.docker.subprocess.run",
+        side_effect=_capture_run(SUCCESS_PAYLOAD, seen),
+    ):
+        DockerSandbox(auto_build=False, docker_command=["docker"]).verify(
+            repo, unprefixed
+        )
+    assert _option(seen["argv"], "--strip") == "0"
+
+    with patch("app.sandbox.docker.subprocess.run") as run:
+        outcome = DockerSandbox(docker_command=["docker"]).verify(
+            repo, unprefixed.replace("calculator.py", "tests/test_calculator.py")
+        )
+    assert outcome.reason_code is ReasonCode.PATCH_PATH_FORBIDDEN
+    run.assert_not_called()
+
+
+def test_mixed_prefix_patch_is_rejected_without_starting_docker(tmp_path):
+    repo = make_repo(tmp_path)
+    mixed = SOURCE_PATCH.replace("--- a/calculator.py", "--- calculator.py")
+
+    with patch("app.sandbox.docker.subprocess.run") as run:
+        outcome = DockerSandbox(docker_command=["docker"]).verify(repo, mixed)
+
+    assert outcome.reason_code is ReasonCode.PATCH_INVALID
+    run.assert_not_called()
+
+
+@pytest.mark.skipif(
+    not docker_available(), reason="OrbStack/Docker engine is unavailable"
+)
+def test_docker_sandbox_recounts_hunks_and_emits_plain_applicable_patch(tmp_path):
+    repo = make_repo(tmp_path)
+    tests = repo / "tests"
+    tests.mkdir()
+    (tests / "test_calculator.py").write_text(
+        "from calculator import add\n\n\ndef test_add():\n    assert add(2, 3) == 5\n",
+        encoding="utf-8",
+    )
+    sloppy = SOURCE_PATCH.replace("@@ -1,2 +1,2 @@", "@@ -1,4 +1,9 @@").rstrip("\n")
+
+    outcome = DockerSandbox(
+        image="code-debug-assistant-sandbox:test",
+        timeout_seconds=300,
+    ).verify(repo, sloppy, ["tests/test_calculator.py"])
+
+    assert outcome.passed is True, outcome.to_dict()
+    assert "patch_check_recount" in [command.name for command in outcome.commands]
+    assert "@@ -1,2 +1,2 @@" in outcome.applied_patch
+    (tmp_path / "canonical.diff").write_text(outcome.applied_patch)
+    applied = subprocess.run(
+        ["git", "apply", "--check", str(tmp_path / "canonical.diff")],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert applied.returncode == 0, applied.stderr
