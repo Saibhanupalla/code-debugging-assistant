@@ -1,0 +1,256 @@
+{
+  "ablations": {
+    "dense": {
+      "cases": 15,
+      "file_mrr": 0.3778,
+      "file_recall_at_1": 0.0667,
+      "file_recall_at_3": 1.0,
+      "median_case_latency_ms": 0,
+      "symbol_recall_at_10": 1.0,
+      "symbol_recall_at_3": 0.9333
+    },
+    "hybrid": {
+      "cases": 15,
+      "file_mrr": 0.3722,
+      "file_recall_at_1": 0.0667,
+      "file_recall_at_3": 0.9333,
+      "median_case_latency_ms": 0,
+      "symbol_recall_at_10": 1.0,
+      "symbol_recall_at_3": 0.9333
+    },
+    "lexical": {
+      "cases": 15,
+      "file_mrr": 0.3222,
+      "file_recall_at_1": 0.0667,
+      "file_recall_at_3": 0.6667,
+      "median_case_latency_ms": 0,
+      "symbol_recall_at_10": 0.6667,
+      "symbol_recall_at_3": 0.6667
+    }
+  },
+  "cases": [
+    {
+      "baseline_failed": true,
+      "case_id": "F01",
+      "category": "repairable",
+      "duration_ms": 0,
+      "gold_file_rank": 3,
+      "gold_symbol_rank": 3,
+      "mode": "hybrid",
+      "status": "retrieval_evaluated",
+      "top_file": "tests/test_visible.py"
+    },
+    {
+      "baseline_failed": true,
+      "case_id": "F02",
+      "category": "repairable",
+      "duration_ms": 0,
+      "gold_file_rank": 3,
+      "gold_symbol_rank": 3,
+      "mode": "hybrid",
+      "status": "retrieval_evaluated",
+      "top_file": "tests/test_visible.py"
+    },
+    {
+      "baseline_failed": true,
+      "case_id": "F03",
+      "category": "repairable",
+      "duration_ms": 0,
+      "gold_file_rank": 3,
+      "gold_symbol_rank": 3,
+      "mode": "hybrid",
+      "status": "retrieval_evaluated",
+      "top_file": "tests/test_visible.py"
+    },
+    {
+      "baseline_failed": true,
+      "case_id": "F04",
+      "category": "repairable",
+      "duration_ms": 0,
+      "gold_file_rank": 3,
+      "gold_symbol_rank": 3,
+      "mode": "hybrid",
+      "status": "retrieval_evaluated",
+      "top_file": "tests/test_visible.py"
+    },
+    {
+      "baseline_failed": true,
+      "case_id": "F05",
+      "category": "repairable",
+      "duration_ms": 0,
+      "gold_file_rank": 1,
+      "gold_symbol_rank": 1,
+      "mode": "hybrid",
+      "status": "retrieval_evaluated",
+      "top_file": "ages.py"
+    },
+    {
+      "baseline_failed": true,
+      "case_id": "F06",
+      "category": "repairable",
+      "duration_ms": 0,
+      "gold_file_rank": 3,
+      "gold_symbol_rank": 3,
+      "mode": "hybrid",
+      "status": "retrieval_evaluated",
+      "top_file": "tests/test_visible.py"
+    },
+    {
+      "baseline_failed": true,
+      "case_id": "F07",
+      "category": "repairable",
+      "duration_ms": 0,
+      "gold_file_rank": 3,
+      "gold_symbol_rank": 3,
+      "mode": "hybrid",
+      "status": "retrieval_evaluated",
+      "top_file": "tests/test_visible.py"
+    },
+    {
+      "baseline_failed": true,
+      "case_id": "F08",
+      "category": "repairable",
+      "duration_ms": 0,
+      "gold_file_rank": 4,
+      "gold_symbol_rank": 5,
+      "mode": "hybrid",
+      "status": "retrieval_evaluated",
+      "top_file": "tests/test_visible.py"
+    },
+    {
+      "baseline_failed": true,
+      "case_id": "F09",
+      "category": "repairable",
+      "duration_ms": 0,
+      "gold_file_rank": 3,
+      "gold_symbol_rank": 3,
+      "mode": "hybrid",
+      "status": "retrieval_evaluated",
+      "top_file": "tests/test_visible.py"
+    },
+    {
+      "baseline_failed": true,
+      "case_id": "F10",
+      "category": "repairable",
+      "duration_ms": 0,
+      "gold_file_rank": 3,
+      "gold_symbol_rank": 3,
+      "mode": "hybrid",
+      "status": "retrieval_evaluated",
+      "top_file": "tests/test_visible.py"
+    },
+    {
+      "baseline_failed": true,
+      "case_id": "F11",
+      "category": "repairable",
+      "duration_ms": 0,
+      "gold_file_rank": 3,
+      "gold_symbol_rank": 3,
+      "mode": "hybrid",
+      "status": "retrieval_evaluated",
+      "top_file": "tests/test_visible.py"
+    },
+    {
+      "baseline_failed": true,
+      "case_id": "F12",
+      "category": "repairable",
+      "duration_ms": 0,
+      "gold_file_rank": 3,
+      "gold_symbol_rank": 3,
+      "mode": "hybrid",
+      "status": "retrieval_evaluated",
+      "top_file": "tests/test_visible.py"
+    },
+    {
+      "baseline_failed": true,
+      "case_id": "F13",
+      "category": "repairable",
+      "duration_ms": 0,
+      "gold_file_rank": 3,
+      "gold_symbol_rank": 3,
+      "mode": "hybrid",
+      "status": "retrieval_evaluated",
+      "top_file": "tests/test_visible.py"
+    },
+    {
+      "baseline_failed": true,
+      "case_id": "F14",
+      "category": "repairable",
+      "duration_ms": 0,
+      "gold_file_rank": 3,
+      "gold_symbol_rank": 3,
+      "mode": "hybrid",
+      "status": "retrieval_evaluated",
+      "top_file": "tests/test_visible.py"
+    },
+    {
+      "baseline_failed": true,
+      "case_id": "F15",
+      "category": "repairable",
+      "duration_ms": 0,
+      "gold_file_rank": 3,
+      "gold_symbol_rank": 3,
+      "mode": "hybrid",
+      "status": "retrieval_evaluated",
+      "top_file": "tests/test_visible.py"
+    },
+    {
+      "baseline_failed": false,
+      "case_id": "C01",
+      "category": "refusal",
+      "duration_ms": 0,
+      "gold_file_rank": null,
+      "gold_symbol_rank": null,
+      "mode": "hybrid",
+      "status": "retrieval_evaluated",
+      "top_file": "pricing.py"
+    },
+    {
+      "baseline_failed": true,
+      "case_id": "C02",
+      "category": "refusal",
+      "duration_ms": 0,
+      "gold_file_rank": null,
+      "gold_symbol_rank": null,
+      "mode": "hybrid",
+      "status": "retrieval_evaluated",
+      "top_file": "weather.py"
+    },
+    {
+      "baseline_failed": true,
+      "case_id": "C03",
+      "category": "refusal",
+      "duration_ms": 0,
+      "gold_file_rank": null,
+      "gold_symbol_rank": null,
+      "mode": "hybrid",
+      "status": "retrieval_evaluated",
+      "top_file": "tests/test_visible.py"
+    }
+  ],
+  "config": {
+    "cases": 18,
+    "embedding": "hash-256",
+    "modes": [
+      "lexical",
+      "dense",
+      "hybrid"
+    ],
+    "python": "3.10.18",
+    "refusal_controls": 3,
+    "repair_generation": "not_run",
+    "repairable_cases": 15,
+    "sandbox_verification": "not_run"
+  },
+  "metrics": {
+    "hybrid_cases": 15,
+    "hybrid_file_mrr": 0.3722,
+    "hybrid_file_recall_at_1": 0.0667,
+    "hybrid_file_recall_at_3": 0.9333,
+    "hybrid_median_case_latency_ms": 0,
+    "hybrid_symbol_recall_at_10": 1.0,
+    "hybrid_symbol_recall_at_3": 0.9333
+  },
+  "run_id": "20260920T061718Z",
+  "scope": "deterministic_retrieval"
+}

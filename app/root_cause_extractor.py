@@ -30,10 +30,9 @@ Notes
   for human-readable explanation and patch generation.
 """
 
-from typing import List, Dict, Tuple
-from collections import defaultdict
 import os
-import math
+from collections import defaultdict
+from typing import Dict, List
 
 
 def _collect_file_stats(matches: List[dict]) -> Dict[str, Dict]:
@@ -62,7 +61,11 @@ def _detect_test_files(files: List[str]) -> List[str]:
     tests = []
     for f in files:
         name = os.path.basename(f).lower()
-        if name.startswith("test_") or "test" in name or "/tests/" in f.replace("\\", "/"):
+        if (
+            name.startswith("test_")
+            or "test" in name
+            or "/tests/" in f.replace("\\", "/")
+        ):
             tests.append(f)
     return tests
 
@@ -121,7 +124,9 @@ def _choose_root_file(likely_sources: Dict[str, float]) -> str:
     return items[0][0]
 
 
-def _build_cause_chain(test_files: List[str], code_files: List[str], root_file: str, tags: List[str]) -> List[str]:
+def _build_cause_chain(
+    test_files: List[str], code_files: List[str], root_file: str, tags: List[str]
+) -> List[str]:
     """
     Build a deterministic, human-readable chain of causal steps.
     The chain begins with test failures (if any), then modules involved, then the inferred root.
@@ -135,13 +140,21 @@ def _build_cause_chain(test_files: List[str], code_files: List[str], root_file: 
 
     # append deterministic inference from tags
     if "empty_input" in tags:
-        chain.append("Symptom: functions in the root module do not defensively handle empty inputs.")
+        chain.append(
+            "Symptom: functions in the root module do not defensively handle empty inputs."
+        )
     if "type_error" in tags:
-        chain.append("Symptom: missing input type validation; non-numeric values may propagate.")
+        chain.append(
+            "Symptom: missing input type validation; non-numeric values may propagate."
+        )
     if "discount_range" in tags:
-        chain.append("Symptom: functions performing arithmetic lack range checks for percentage values.")
+        chain.append(
+            "Symptom: functions performing arithmetic lack range checks for percentage values."
+        )
     if "crash" in tags:
-        chain.append("Symptom: missing guard clauses lead to exceptions/crashes under edge cases.")
+        chain.append(
+            "Symptom: missing guard clauses lead to exceptions/crashes under edge cases."
+        )
     return chain
 
 
@@ -202,7 +215,11 @@ def extract_root_cause(matches: List[dict], query: str) -> Dict:
         s for info in files_info.values() for s in info.get("snippets", []) if s
     ).lower()
     if "raise " in snippet_text or "assert " in snippet_text:
-        if "typeerror" in snippet_text or "type error" in snippet_text or "non-numeric" in snippet_text:
+        if (
+            "typeerror" in snippet_text
+            or "type error" in snippet_text
+            or "non-numeric" in snippet_text
+        ):
             if "type_error" not in tags:
                 tags.append("type_error")
         if "empty" in snippet_text and "empty_input" not in tags:
@@ -249,8 +266,8 @@ if __name__ == "__main__":
                 "file_path": "demo_repo/cart.py",
                 "start_line": 1,
                 "end_line": 21,
-                "text": "def compute_total(prices):\\n    total = 0\\n    for p in prices:\\n        total += p"
-            }
+                "text": "def compute_total(prices):\\n    total = 0\\n    for p in prices:\\n        total += p",
+            },
         },
         {
             "id": "test_cart.py::1-23::222",
@@ -258,11 +275,12 @@ if __name__ == "__main__":
                 "file_path": "demo_repo/tests/test_cart.py",
                 "start_line": 1,
                 "end_line": 23,
-                "text": "def test_compute_total_empty():\\n    assert compute_total([]) == 0"
-            }
-        }
+                "text": "def test_compute_total_empty():\\n    assert compute_total([]) == 0",
+            },
+        },
     ]
 
     out = extract_root_cause(sample_matches, "fix compute_total empty list bug")
     import pprint
+
     pprint.pprint(out, width=120)

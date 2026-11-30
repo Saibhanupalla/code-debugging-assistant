@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Repair {{ trace.id[:8] }} · Verified Repair Clerk{% endblock %}
+{% block content %}
+<section class="run-header">
+  <div>
+    <p class="eyebrow">Repair trace {{ trace.id }}</p>
+    <h1>{{ trace.request.bug_report or "Repair run" }}</h1>
+    <p class="muted">{{ trace.request.repo_path }}</p>
+  </div>
+  <span class="status status-{{ trace.decision.status.value if trace.decision else trace.status.value }}">
+    {{ trace.decision.status.value if trace.decision else trace.status.value }}
+  </span>
+</section>
+
+{% if trace.status.value in ["queued", "running"] %}
+<section class="panel">
+  <h2>Live pipeline</h2>
+  <ol id="events" class="timeline">
+    {% for event in trace.events %}
+      <li><strong>{{ event.stage }}</strong> {{ event.message }}</li>
+    {% endfor %}
+  </ol>
+  <script>
+    const events = new EventSource("/api/runs/{{ trace.id }}/events");
+    events.onmessage = (message) => {
+      const event = JSON.parse(message.data);
+      if (event.type === "event") {
+        const item = document.createElement("li");
+        item.innerHTML = `<strong>${event.stage}</strong> ${event.message}`;
+        document.getElementById("events").appendChild(item);
+      }
+      if (event.type === "terminal") {
+        events.close();
+        window.location.reload();
+      }
+    };
+  </script>
+</section>
+{% endif %}
+
+{% if trace.error %}
+<section class="callout danger"><strong>Pipeline error</strong>{{ trace.error }}</section>
+{% endif %}
+
+{% if trace.parsed_failures %}
+<section class="panel">
+  <h2>Parsed failure</h2>
+  {% for failure in trace.parsed_failures %}
+    <div class="failure">
+      <strong>{{ failure.test_id or failure.test_name }}</strong>
+      <span>{{ failure.exception_type }}{% if failure.exception_message %}: {{ failure.exception_message }}{% endif %}</span>
+      <small>{{ failure.frames|length }} traceback frame(s)</small>
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if trace.diagnosis %}
+<section class="panel">
+  <div class="section-heading">
+    <h2>Deterministic diagnosis</h2>
+    <span>{{ "%.0f"|format(trace.diagnosis.localization_confidence * 100) }}% localization confidence</span>
+  </div>
+  <p>{{ trace.diagnosis.root_cause }}</p>
+  <ol class="causal-chain">
+    {% for step in trace.diagnosis.causal_chain %}<li>{{ step }}</li>{% endfor %}
+  </ol>
+  {% if trace.diagnosis.missing_evidence %}
+    <div class="callout warning">
+      <strong>Missing evidence</strong>
+      {{ trace.diagnosis.missing_evidence|join(" ") }}
+    </div>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if trace.evidence %}
+<section class="panel">
+  <div class="section-heading">
+    <h2>Ranked evidence</h2><span>{{ trace.evidence|length }} chunks</span>
+  </div>
+  {% set cited = [] %}
+  {% for attempt in trace.attempts %}
+    {% for claim in attempt.candidate.claims %}
+      {% for evidence_id in claim.evidence_ids %}
+        {% if cited.append(evidence_id) %}{% endif %}
+      {% endfor %}
+    {% endfor %}
+  {% endfor %}
+  {% for item in trace.evidence %}
+    <details class="evidence" {% if item.id in cited %}open{% endif %}>
+      <summary>
+        <span><strong>#{{ item.rank }} {{ item.file_path }}</strong> · {{ item.symbol }}</span>
+        <span>{% if item.id in cited %}<b>cited</b>{% endif %} {{ "%.4f"|format(item.score) }}</span>
+      </summary>
+      <small>{{ item.id }} · lines {{ item.start_line }}–{{ item.end_line }} · {{ item.retrieval_reasons|join(", ") }}</small>
+      <pre><code>{{ item.text }}</code></pre>
+    </details>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% for attempt in trace.attempts %}
+<section class="panel">
+  <div class="section-heading">
+    <h2>Attempt {{ attempt.number }}</h2>
+    <span>{{ attempt.gate.status.value if attempt.gate else "generated" }}</span>
+  </div>
+  <p>{{ attempt.candidate.explanation }}</p>
+  {% for claim in attempt.candidate.claims %}
+    <div class="claim">
+      {{ claim.text }}
+      <small>{{ claim.evidence_ids|join(", ") }}</small>
+    </div>
+  {% endfor %}
+  {% if attempt.candidate.patch %}
+    <h3>Proposed diff</h3>
+    <pre class="diff"><code>{{ attempt.candidate.patch }}</code></pre>
+  {% else %}
+    <div class="callout warning"><strong>No patch proposed</strong>The model refused to patch with the available evidence.</div>
+  {% endif %}
+  {% if attempt.gate %}
+    <h3>Confidence gate</h3>
+    <div class="gate-grid">
+    {% for check in attempt.gate.checks %}
+      <div class="gate {{ 'pass' if check.passed else 'fail' }}">
+        <strong>{{ check.name }}</strong><span>{{ check.reason }}</span>
+      </div>
+    {% endfor %}
+    </div>
+  {% endif %}
+  {% if attempt.verification %}
+    <h3>Isolated verification</h3>
+    {% for name in ["targeted_tests", "full_tests", "lint"] %}
+      {% set result = attempt.verification|attr(name) %}
+      {% if result %}
+      <details>
+        <summary>{{ name }} · exit {{ result.returncode }}</summary>
+        <pre><code>{{ result.stdout }}{{ result.stderr }}</code></pre>
+      </details>
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+</section>
+{% endfor %}
+
+<section class="actions">
+  <a href="/api/runs/{{ trace.id }}">Export JSON</a>
+  <a href="/api/runs/{{ trace.id }}/markdown">Export Markdown</a>
+  <a href="/">New repair</a>
+</section>
+{% endblock %}

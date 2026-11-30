@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Benchmark · Verified Repair Clerk{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">Reproducible evaluation</p>
+  <h1>Measured capability and restraint.</h1>
+  <p>
+    Repair quality is reported alongside localization, citation validity,
+    refusals, latency, and cost. Sealed tests are never indexed or used by the
+    runtime confidence gate.
+  </p>
+</section>
+
+{% if report %}
+<section class="metric-grid">
+  {% for name, value in report.get("metrics", {}).items() %}
+    <div class="metric"><strong>{{ value }}</strong><span>{{ name.replace("_", " ") }}</span></div>
+  {% endfor %}
+</section>
+
+<section class="panel">
+  <div class="section-heading">
+    <h2>Run metadata</h2><span>{{ report.get("run_id", "unknown") }}</span>
+  </div>
+  <pre><code>{{ report.get("config", {})|tojson(indent=2) }}</code></pre>
+</section>
+
+<section class="panel">
+  <h2>Case outcomes</h2>
+  <div class="trace-list">
+  {% for case in report.get("cases", []) %}
+    <div class="trace-row">
+      <span><strong>{{ case.get("case_id") }}</strong><small>{{ case.get("category") }}</small></span>
+      <span class="status status-{{ case.get('status') }}">{{ case.get("status") }}</span>
+    </div>
+  {% endfor %}
+  </div>
+</section>
+{% else %}
+<section class="panel">
+  <h2>No evaluation report yet</h2>
+  <p class="muted">
+    Run <code>make eval</code>. The checked-in report is generated from
+    machine-readable traces and never contains aspirational scores.
+  </p>
+</section>
+{% endif %}
+{% endblock %}

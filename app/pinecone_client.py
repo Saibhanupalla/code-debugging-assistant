@@ -1,4 +1,5 @@
 import os
+
 from pinecone import Pinecone, ServerlessSpec
 
 # Toggle to disable Pinecone for testing
@@ -6,7 +7,7 @@ DISABLE_PINECONE = os.getenv("DISABLE_PINECONE", "0").lower() in ("1", "true", "
 
 PINECONE_API_KEY = os.getenv("PINECONE_API_KEY")
 INDEX_NAME = os.getenv("PINECONE_INDEX_NAME", "smart-repair")
-EMBED_DIM = int(os.getenv("PINECONE_EMBED_DIM", "1536"))   # MUST match your embedding model (text-embedding-3-large = 1536)
+EMBED_DIM = int(os.getenv("PINECONE_EMBED_DIM", "1536"))
 
 pc = None
 index = None
@@ -35,9 +36,9 @@ def init_pinecone():
     if INDEX_NAME not in indexes:
         print(f"Creating Pinecone index '{INDEX_NAME}' (dimension={EMBED_DIM})...")
         pc.create_index(
-            name="code-debugging-assistant",
-            dimension=1536,
-            spec=ServerlessSpec(cloud="aws", region="us-east-1")
+            name=INDEX_NAME,
+            dimension=EMBED_DIM,
+            spec=ServerlessSpec(cloud="aws", region="us-east-1"),
         )
 
     # Connect to index

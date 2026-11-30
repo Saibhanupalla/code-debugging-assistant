@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">Evidence-constrained Python repair</p>
+  <h1>It will not claim a fix it has not run.</h1>
+  <p>
+    Paste a failing pytest trace and a short issue report. The clerk localizes
+    the failure, cites exact source ranges, attempts a bounded repair, and
+    either verifies it in Docker or explains why it refused.
+  </p>
+  <div class="actions">
+    <a href="/demo/F12">Run cross-file unit-mismatch demo</a>
+    <a href="/demo/C03">Run ambiguous-contract refusal</a>
+    <a href="/benchmark">Open benchmark dashboard</a>
+  </div>
+</section>
+
+<div class="layout">
+  <section class="panel input-panel">
+    <h2>Start a repair</h2>
+    <form method="post" action="/runs" hx-boost="true">
+      <label>
+        Repository path
+        <input name="repo_path" required value="{{ default_repo }}">
+      </label>
+      <label>
+        Bug report
+        <textarea name="bug_report" rows="5" required
+          placeholder="What failed and what behavior is expected?"></textarea>
+      </label>
+      <label>
+        Pytest output
+        <textarea name="pytest_output" rows="14"
+          placeholder="Paste pytest -q output, including traceback frames"></textarea>
+      </label>
+      <label>
+        Test command
+        <input name="test_command" value="python -m pytest -q">
+      </label>
+      <button type="submit">Run verified repair</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="section-heading">
+      <h2>Recent traces</h2>
+      <span>{{ traces|length }} shown</span>
+    </div>
+    {% if traces %}
+      <div class="trace-list">
+      {% for trace in traces %}
+        <a class="trace-row" href="/runs/{{ trace.id }}">
+          <span>
+            <strong>{{ trace.request.bug_report[:72] or "Repair run" }}</strong>
+            <small>{{ trace.created_at.strftime("%Y-%m-%d %H:%M UTC") }}</small>
+          </span>
+          <span class="status status-{{ trace.status.value }}">
+            {% if trace.decision %}{{ trace.decision.status.value }}{% else %}{{ trace.status.value }}{% endif %}
+          </span>
+        </a>
+      {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">No repair traces yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

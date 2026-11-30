@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Verified Repair Clerk{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+    <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a href="/" class="brand">Verified Repair Clerk</a>
+      <span class="tagline">Cited diagnosis. Isolated verification. Explicit refusal.</span>
+      <a href="/benchmark" class="nav-link">Benchmark</a>
+    </header>
+    <main>{% block content %}{% endblock %}</main>
+  </body>
+</html>

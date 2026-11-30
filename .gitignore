@@ -9,6 +9,7 @@ __pycache__/
 
 # Virtual environments
 venv/
+.venv/
 CDA/
 .env/
 .idea/
@@ -17,3 +18,10 @@ CDA/
 # Pinecone cache
 *.pkl
 *.cache
+
+# Local repair data and generated evaluation artifacts
+.repair-clerk/
+artifacts/
+
+# macOS
+.DS_Store

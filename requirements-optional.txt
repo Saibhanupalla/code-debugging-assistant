@@ -1,0 +1,2 @@
+# Optional legacy MS MARCO reranker used only by app/retriever.py.
+sentence-transformers>=3.2,<6

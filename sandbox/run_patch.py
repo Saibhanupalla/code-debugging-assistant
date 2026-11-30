@@ -1,6 +1,5 @@
-import os
-import sys
 import argparse
+
 from app.verifier import apply_patch_and_run_tests
 
 
